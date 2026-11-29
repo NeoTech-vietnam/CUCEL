@@ -9,7 +9,21 @@ concurrency:
   group: module-reference-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  platform-types:
+    name: Platform compiler checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check native types, limits and compiler boundaries
+        run: python test/run_platform_tests.py
   integration:
+    needs: platform-types
     uses: NeoTech-vietnam/ci-workflows/.github/workflows/module-integration.yml@v1.3.2
     with:
       config: ci_targets.yml

@@ -22,11 +22,11 @@
  *************************************************************************
  * $Domain____:NeoTech$
  * $User______:Nguyen Ba Vu Thach$
- * $Date______:23.11.2026$
+ * $Date______:29.11.2026$
  * $Class_____:CUCEL$
  * $Name______:Platform_Types$
  * $Variant___:1.0.0$
- * $Revision__:1$
+ * $Revision__:2$
  * $Type______:H$
  * $State_____:PROTOTYPE$
  *
@@ -37,6 +37,8 @@
  *
  * 1.0.0; 1     23.11.2026 Nguyen Ba Vu Thach
  *   Initial version.
+ * 1.0.0; 2     29.11.2026 Nguyen Ba Vu Thach
+ *   Select native integer declarations by supported compiler and target ABI.
  *
  * $
  *
@@ -56,11 +58,49 @@
  **********************************************************************************************************************
  */
 
+#include <stdint.h>
+#include <limits.h>
+
 /*
  **********************************************************************************************************************
  * Defines / Macros
  **********************************************************************************************************************
  */
+
+/** @brief   TRACE[SWS_Platform_00013], TRACE[SWS_Platform_00014],
+ *           TRACE[SWS_Platform_00015], TRACE[SWS_Platform_00016],
+ *           TRACE[SWS_Platform_00017], TRACE[SWS_Platform_00018],
+ *           TRACE[SWS_Platform_00066] & TRACE[SWS_Platform_00067]
+ *  @details Select native declarations only for verified GCC target profiles.
+ *           The compiler family alone does not determine the integer data model.
+ *           Range checks reject an incompatible ABI before its typedefs are used.
+ */
+#if defined(__clang__) || !defined(__GNUC__)
+#error "CUCEL Platform_Types.h: unsupported compiler; GCC is required"
+#elif defined(__XTENSA__)
+    #if LONG_MIN != (-2147483647L - 1L) || LONG_MAX != 2147483647L || ULONG_MAX != 4294967295UL
+        #error "CUCEL Platform_Types.h: unsupported Xtensa ABI"
+    #endif
+#elif defined(__MINGW64__) && defined(_WIN64) && defined(__x86_64__)
+    #if LONG_MIN != (-2147483647L - 1L) || LONG_MAX != 2147483647L || ULONG_MAX != 4294967295UL
+        #error "CUCEL Platform_Types.h: unsupported MinGW x64 ABI"
+    #endif
+#elif defined(__linux__) && defined(__x86_64__) && defined(__LP64__)
+    #if LONG_MIN != (-9223372036854775807LL - 1LL) || LONG_MAX != 9223372036854775807LL || \
+        ULONG_MAX != 18446744073709551615ULL
+        #error "CUCEL Platform_Types.h: unsupported Linux x64 LP64 ABI"
+    #endif
+#else
+#error "CUCEL Platform_Types.h: unsupported GCC target/ABI"
+#endif
+
+#if CHAR_BIT != 8 || SCHAR_MIN != (-127 - 1) || SCHAR_MAX != 127 || UCHAR_MAX != 255U || \
+    SHRT_MIN != (-32767 - 1) || SHRT_MAX != 32767 || USHRT_MAX != 65535U || \
+    INT_MIN != (-2147483647 - 1) || INT_MAX != 2147483647 || UINT_MAX != 4294967295U || \
+    LLONG_MIN != (-9223372036854775807LL - 1LL) || LLONG_MAX != 9223372036854775807LL || \
+    ULLONG_MAX != 18446744073709551615ULL
+#error "CUCEL Platform_Types.h: unsupported native integer ranges"
+#endif
 
 /** @brief   TRACE[SWS_Platform_00044], TRACE[SWS_Platform_00045] & TRACE[SWS_Platform_00064]
  *  @details TRACE[SWS_Platform_00044]: For each platform the register width of the CPU
@@ -169,27 +209,43 @@ typedef unsigned short uint16;
  *           Range: -2147483648 .. +2147483647
  *           (0x80000000 .. 0x7FFFFFFF).
  */
+#if defined(__XTENSA__)
 typedef signed long sint32;
+#else /* Previously validated MinGW x64 or Linux x64 host profile. */
+typedef signed int sint32;
+#endif
 
 /** @brief   TRACE[SWS_Platform_00067]
  *  @details This standard AUTOSAR type shall be 64-bit signed.
  *           Range: -9223372036854775808 .. +9223372036854775807
  *           (0x8000000000000000 .. 0x7FFFFFFFFFFFFFFF).
  */
+#if defined(__linux__) && defined(__x86_64__) && defined(__LP64__)
+typedef signed long sint64;
+#else /* Previously validated Xtensa or MinGW x64 profile. */
 typedef signed long long sint64;
+#endif
 
 /** @brief   TRACE[SWS_Platform_00015]
  *  @details This standard AUTOSAR type shall be 32-bit unsigned.
  *           Range: 0 .. 4294967295 (0x00000000 .. 0xFFFFFFFF).
  */
+#if defined(__XTENSA__)
 typedef unsigned long uint32;
+#else /* Previously validated MinGW x64 or Linux x64 host profile. */
+typedef unsigned int uint32;
+#endif
 
 /** @brief   TRACE[SWS_Platform_00066]
  *  @details This standard AUTOSAR type shall be 64-bit unsigned.
  *           Range: 0 .. 18446744073709551615
  *           (0x0000000000000000 .. 0xFFFFFFFFFFFFFFFF).
  */
+#if defined(__linux__) && defined(__x86_64__) && defined(__LP64__)
+typedef unsigned long uint64;
+#else /* Previously validated Xtensa or MinGW x64 profile. */
 typedef unsigned long long uint64;
+#endif
 
 /** @brief   Standard float data types.
  */
