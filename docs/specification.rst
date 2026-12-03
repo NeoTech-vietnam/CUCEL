@@ -33,6 +33,7 @@ Specification of CUCEL
 .. contents:: Contents
    :local:
    :depth: 2
+   :class: this-will-duplicate-information-and-it-is-still-useful-here
 
 1 Introduction and functional overview
 --------------------------------------
